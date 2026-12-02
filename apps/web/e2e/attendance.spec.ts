@@ -10,7 +10,7 @@ import { ADMIN_EMAIL, chooseEnglish, codeFor, input, resetAdminPassword, signIn 
  * attendance link while signed out, chooses "Log In", signs in with a password
  * and checks in with the device location only — no biometric step, and no
  * biometric login enabled. A guest (no account) chooses "Continue as Guest" and
- * submits a typed name and seat number with the location. Biometric login stays
+ * submits a typed name and seat number with the location. Passkey login stays
  * an optional sign-in convenience (Chromium's virtual platform authenticator).
  * Faculty see the records, the guest submissions, correct another student, and
  * download the report. Runs after the scheduling spec (see playwright.config.ts);
@@ -264,25 +264,25 @@ test.describe
     await expect(second).toContainText('Present');
   });
 
-  test('biometric login is optional: turned on after a password sign-in, then used to sign in', async () => {
+  test('passkey login is optional: turned on after a password sign-in, then used to sign in', async () => {
     await student.goto('/profile');
-    await expect(student.getByRole('heading', { name: 'Biometric login' })).toBeVisible();
+    await expect(student.getByRole('heading', { name: 'Passkey login' })).toBeVisible();
     await expect(
       student.getByText(
-        'Biometric login is an optional convenience feature for signing in. It is not required for attendance.',
+        'Passkey login is an optional convenience for signing in. It is not required for attendance.',
       ),
     ).toBeVisible();
     await input(student, 'name').fill('Test phone');
-    await student.getByRole('button', { name: 'Turn on biometric login' }).click();
-    await expect(student.getByText('Biometric login is on for this device.')).toBeVisible();
+    await student.getByRole('button', { name: 'Turn on passkey login' }).click();
+    await expect(student.getByText('Passkey login is on for this device.')).toBeVisible();
     await expect(student.locator('.device-list li', { hasText: 'Test phone' })).toBeVisible();
 
     await signOut(student);
-    await student.getByRole('button', { name: 'Sign in with fingerprint or face' }).click();
+    await student.getByRole('button', { name: 'Sign in with a passkey' }).click();
     await expect(student).toHaveURL(/\/dashboard$/);
-    // A biometric session cannot enroll further devices.
+    // A passkey session cannot enroll another passkey.
     await student.goto('/profile');
-    await expect(student.getByText(/You signed in with biometrics/)).toBeVisible();
+    await expect(student.getByText(/You signed in with a passkey/)).toBeVisible();
   });
 
   test('faculty see the record with its location, and correct a student who did not check in', async () => {
