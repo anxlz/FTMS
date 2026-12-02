@@ -273,7 +273,7 @@ test.describe
       ),
     ).toBeVisible();
     await input(student, 'name').fill('Test phone');
-    await student.getByRole('button', { name: 'Turn on passkey login' }).click();
+    await student.getByRole('button', { name: 'Add passkey' }).click();
     await expect(student.getByText('Passkey login is on for this device.')).toBeVisible();
     await expect(student.locator('.device-list li', { hasText: 'Test phone' })).toBeVisible();
 
