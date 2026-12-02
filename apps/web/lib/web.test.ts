@@ -444,9 +444,9 @@ describe('Android app and guest attendance (Phase 8)', () => {
     );
   });
 
-  it('states that biometric login is optional and never needed for attendance', () => {
+  it('states that passkey login is optional and never needed for attendance', () => {
     expect(lookup(en, 'biometrics.optionalNotice')).toBe(
-      'Biometric login is an optional convenience feature for signing in. It is not required for attendance.',
+      'Passkey login is an optional convenience for signing in. It is not required for attendance.',
     );
     expect(typeof lookup(ar, 'biometrics.optionalNotice')).toBe('string');
     // No check-in text asks for biometrics any more.
