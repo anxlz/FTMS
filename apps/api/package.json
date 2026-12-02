@@ -5,7 +5,7 @@
   "description": "FTMS NestJS API — the single source of business rules for web and the future mobile client.",
   "license": "UNLICENSED",
   "scripts": {
-    "build": "nest build",
+    "build": "prisma generate && nest build",
     "dev": "nest start --watch --preserveWatchOutput",
     "start": "node dist/main",
     "typecheck": "tsc -p tsconfig.json --noEmit",

@@ -22,6 +22,8 @@ const fullProduction = {
   BFF_SHARED_SECRET: 'd'.repeat(48),
   CRON_SECRET: 'e'.repeat(48),
   WEB_APP_URL: 'https://ftms.example.edu.eg',
+  WEBAUTHN_ORIGIN: 'https://ftms.example.edu.eg',
+  WEBAUTHN_RP_ID: 'ftms.example.edu.eg',
 };
 
 function problemsOf(raw: Record<string, unknown>): string[] {
@@ -70,6 +72,12 @@ describe('parseEnv', () => {
     ]);
   });
 
+  it('requires the passkey origin to be an origin without a path', () => {
+    expect(problemsOf({ ...BASE, WEBAUTHN_ORIGIN: 'https://ftms.example.edu/login' })).toEqual([
+      expect.stringContaining('WEBAUTHN_ORIGIN must be an origin'),
+    ]);
+  });
+
   it('rejects an invalid time zone', () => {
     expect(problemsOf({ ...BASE, APP_TIMEZONE: 'Mars/Olympus' })).toEqual([
       'APP_TIMEZONE must be a valid IANA time zone',
@@ -78,6 +86,24 @@ describe('parseEnv', () => {
 
   it('accepts a complete production configuration', () => {
     expect(problemsOf(fullProduction)).toEqual([]);
+  });
+
+  it('requires the passkey RP ID to be the origin host or a parent domain', () => {
+    expect(
+      problemsOf({
+        ...fullProduction,
+        WEBAUTHN_ORIGIN: 'https://login.ftms.example.edu',
+        WEBAUTHN_RP_ID: 'example.edu',
+      }),
+    ).toEqual([]);
+    expect(
+      problemsOf({
+        ...fullProduction,
+        WEBAUTHN_RP_ID: 'other.example.edu',
+      }),
+    ).toEqual([
+      'WEBAUTHN_RP_ID must match WEBAUTHN_ORIGIN or be its parent domain',
+    ]);
   });
 
   it.each(PRODUCTION_REQUIRED)('requires %s in production', (key) => {

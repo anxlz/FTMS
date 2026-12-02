@@ -21,9 +21,20 @@ export class WebAuthnSettings {
   readonly rpName = 'FTMS — Field Training, Faculty of Agriculture, Ain Shams University';
 
   constructor(config: AppConfigService) {
-    const url = new URL(config.get('WEB_APP_URL') ?? 'http://localhost:3000');
-    this.origin = url.origin;
-    this.rpId = config.get('WEBAUTHN_RP_ID') ?? url.hostname;
+    const webUrl = new URL(config.get('WEB_APP_URL') ?? 'http://localhost:3000');
+    this.origin = new URL(config.get('WEBAUTHN_ORIGIN') ?? webUrl.origin).origin;
+    if (process.env.NODE_ENV === 'production' && new URL(this.origin).protocol !== 'https:') {
+      throw new Error('WEBAUTHN_ORIGIN must be an HTTPS origin in production');
+    }
+    this.rpId = config.get('WEBAUTHN_RP_ID') ?? webUrl.hostname;
+    const originHostname = new URL(this.origin).hostname;
+    if (
+      originHostname !== this.rpId &&
+      !originHostname.endsWith(`.${this.rpId}`) &&
+      process.env.NODE_ENV === 'production'
+    ) {
+      throw new Error('WEBAUTHN_RP_ID must match the WebAuthn origin or be its parent domain');
+    }
   }
 }
 

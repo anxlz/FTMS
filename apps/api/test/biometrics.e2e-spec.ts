@@ -293,7 +293,7 @@ describe('Biometric sign-in with platform passkeys (§4.5, §20.1)', () => {
 
   it('refuses every assertion that is not a fresh, valid one from a registered device', async () => {
     const student = await createUser(app, 'STUDENT');
-    const { authenticator } = await enroll(student);
+    const { credential, authenticator } = await enroll(student);
 
     const expectFailure = async (body: object) => {
       const res = await biometricLogin(body);
@@ -323,6 +323,22 @@ describe('Biometric sign-in with platform passkeys (§4.5, §20.1)', () => {
     await expectFailure({
       challengeId: o.challengeId,
       response: authenticator.assert(o.options, { origin: 'https://evil.example' }),
+    });
+    // A signed assertion for the wrong relying-party id.
+    o = await loginOptions();
+    await expectFailure({
+      challengeId: o.challengeId,
+      response: authenticator.assert(o.options, { rpId: 'evil.example' }),
+    });
+    // A counter that moves backwards after the credential has a non-zero counter.
+    await prisma.webAuthnCredential.update({
+      where: { id: credential.id },
+      data: { signCount: 10n },
+    });
+    o = await loginOptions();
+    await expectFailure({
+      challengeId: o.challengeId,
+      response: authenticator.assert(o.options, { counter: 9 }),
     });
     // A user handle naming another account.
     const other = await createUser(app, 'STUDENT');

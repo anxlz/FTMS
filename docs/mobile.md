@@ -101,15 +101,29 @@ pnpm android:init
 # 2. Development on an emulator against a local web app (http allowed for 10.0.2.2):
 FTMS_WEB_URL=http://10.0.2.2:3000 pnpm android:dev
 
-# 3. Release build against the deployment:
-FTMS_WEB_URL=https://ftms.example.edu pnpm android:build
-#   → src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
-#   → src-tauri/gen/android/app/build/outputs/bundle/universalRelease/app-universal-release.aab
+# 3. Release build, signing, alignment and verification:
+export ANDROID_KEYSTORE_BASE64="$(base64 -w0 ftms-release.jks)"
+export ANDROID_KEY_ALIAS="ftms-release"
+export ANDROID_KEY_PASSWORD="<keystore-key-password>"
+export ANDROID_STORE_PASSWORD="<keystore-password>"
+export ANDROID_VERSION_CODE="<positive-integer>"
+FTMS_WEB_URL=https://ftms.example.edu pnpm --filter @ftms/mobile android:release
 
-# 4. Sign the APK for side-loading (keystore created and kept by the faculty, never committed):
-#    zipalign -p -f 4 in.apk aligned.apk && apksigner sign --ks ftms-release.jks aligned.apk
-# 5. Install on a connected phone:
-#    adb install -r aligned.apk
+# The script fails unless the universal APK has package eg.edu.asu.agr.ftms,
+# versionCode/Name, minSdk 24, valid zip alignment and a valid APK signature.
+# 4. Install the signed artifact on a connected phone:
+# adb install -r src-tauri/gen/android/app/build/outputs/apk/.../app-universal-release-signed.apk
+```
+
+The release version name comes from `src-tauri/tauri.conf.json`; the CI version code
+uses the monotonically increasing GitHub Actions run number. Every distributed APK
+must use the release keystore. A debug APK with the same package id has a different
+signature and cannot be upgraded in place; uninstall it first (this removes its local
+app data), then install the signed release APK:
+
+```bash
+adb uninstall eg.edu.asu.agr.ftms
+adb install src-tauri/gen/android/app/build/outputs/apk/.../app-universal-release-signed.apk
 ```
 
 `pnpm configure` refuses a missing, non-HTTPS (outside local development), path-bearing
@@ -215,6 +229,11 @@ blocks `dl.google.com`/`maven.google.com` (SDK, NDK, Gradle Android plugin, Andr
 tunnel"). `pnpm android:init` stops with _"Android SDK not found. Make sure the SDK and NDK
 are installed and the ANDROID_HOME and NDK_HOME environment variables are set."_
 Consequently the Kotlin plugin has **never been compiled**.
+
+No generated Android Gradle project or APK was available to inspect, so the specific
+reported install failure's root cause could not be established here. The release
+workflow now builds and distributes only the signed universal APK; a debug/release
+signature conflict is documented above but was not reproduced in this environment.
 
 What was verified: the Rust shell and plugin compile, pass clippy with `-D warnings` and
 their tests for the host target; the capabilities' permission names were validated by

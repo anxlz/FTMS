@@ -148,12 +148,13 @@ performs the check and only a public key is stored.
   biometric session cannot add another device. Options: platform authenticator, resident
   key, **user verification required**, attestation `none`. Up to 10 devices per account
   (passkeys and app keys together). Enrollment is audited and the owner is notified.
-- **Signing in** ("Sign in with fingerprint or face") is usernameless: the browser offers
+- **Signing in** ("Sign in with a passkey") is usernameless: the browser offers
   the passkeys it holds for this site. The assertion must answer a fresh, single-use
   challenge (5 minutes) from a registered, non-revoked credential of an active account;
   the counter is checked. Failures are rate-limited per IP.
-- **Relying party:** the web app's host from `WEB_APP_URL` (or `WEBAUTHN_RP_ID`). Browsers
-  require HTTPS outside `localhost`. Changing the host invalidates enrolled passkeys.
+- **Relying party:** the exact origin from `WEBAUTHN_ORIGIN` and host from
+`WEBAUTHN_RP_ID` (defaults from `WEB_APP_URL`). Browsers require HTTPS outside
+`localhost`. Changing either invalidates enrolled passkeys.
 
 ### In the Android app: a Keystore key (Phase 8)
 

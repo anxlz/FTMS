@@ -60,6 +60,8 @@ export interface CeremonyOverrides {
   userHandle?: string | null;
   /** Sign with a different key than the registered one. */
   forgeSignature?: boolean;
+  /** Override the assertion counter for rollback tests. */
+  counter?: number;
 }
 
 export class SoftAuthenticator {
@@ -149,7 +151,7 @@ export class SoftAuthenticator {
   assert(options: Record<string, unknown>, overrides: CeremonyOverrides = {}) {
     const o = options as unknown as RequestOptions;
     const rpId = overrides.rpId ?? o.rpId ?? 'localhost';
-    this.counter += 1;
+    this.counter = overrides.counter ?? this.counter + 1;
     const authenticatorData = Buffer.concat([
       sha256(rpId),
       Buffer.from([this.flags(overrides.userVerified ?? true, false)]),

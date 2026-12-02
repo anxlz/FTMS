@@ -2,6 +2,28 @@
 
 Date: 2026-10-25 · Scope: the Phase 8 prompt (Android application with Tauri, optional biometric login, QR + geolocation attendance, guest attendance). No Android SDK/NDK, Google Maven access or Rust Android targets were available; **no APK/AAB was built and no Android device or emulator was used**. No credentials were invented.
 
+## Deployment and passkey wording update — 2026-12-02
+
+The browser passkey implementation was audited and is already compliant:
+
+1. Registration and login use the maintained `@simplewebauthn` browser/server packages.
+   Registration requires `residentKey: required`, `userVerification: required`,
+   `attestation: none`, ES256/RS256, and excludes existing passkeys. Verification
+   requires a matching origin and RP ID and `userVerified`.
+2. Login is usernameless and offers conditional UI through
+   `useBrowserAutofill: true`; an empty `allowCredentials` list is returned.
+3. Challenges are 32-byte random values stored in `WebAuthnChallenge`, purpose-bound,
+   5-minute expiring and single use. The server checks replay, origin, RP ID,
+   user verification and signature counter rollback.
+4. Browser passkeys use `kind = PASSKEY`; Profile → Security lists and revokes them,
+   and revocation ends passkey sessions.
+5. Remaining Android Keystore keys remain `ANDROID_KEY` entries and are not passkeys;
+   they preserve the Phase 8 mobile sign-in path.
+
+User-facing passkey wording was updated in both locale files. The only biometric
+words that remain describe the local fingerprint/face check performed by the device,
+not a biometric attendance requirement.
+
 ## Definition of Done
 
 "Biometric login is optional and for signing in only; attendance — signed in or as a guest — needs a valid QR code, the time window and the location policy; the backend stays authoritative; Phases 1–7 keep working; everything is tested and reported honestly."
@@ -51,7 +73,13 @@ From Phase 7: API e2e 850 → 888 (`guest-attendance.e2e-spec.ts`, `device-keys.
 - `pnpm --filter @ftms/mobile android:init` → _"failed to ensure Android environment: Android SDK not found. Make sure the SDK and NDK are installed and the ANDROID_HOME and NDK_HOME environment variables are set."_
 - `rustup target add aarch64-linux-android` → download of `rust-std-1.97.0-aarch64-linux-android.tar.xz` from `static.rust-lang.org` fails: _"unsuccessful tunnel"_ (blocked by the network allow-list).
 - `dl.google.com` and `maven.google.com` (SDK, NDK, Android Gradle Plugin, AndroidX) answer _403_ through the proxy. JDK 21 and Gradle 8.14.3 are present but cannot fetch the Android dependencies.
-- To build: on a machine with the SDK, NDK and network, `pnpm --filter @ftms/mobile android:init`, then `FTMS_WEB_URL=https://<web host> pnpm --filter @ftms/mobile android:build`, sign, install, and run the device checklist in [`mobile.md`](../mobile.md#device-checklist).
+- To build: on a machine with the SDK, NDK and network, run
+  `pnpm --filter @ftms/mobile android:release` with `FTMS_WEB_URL`,
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`,
+  `ANDROID_STORE_PASSWORD`, and `ANDROID_VERSION_CODE`. The version name comes from
+  `apps/mobile/src-tauri/tauri.conf.json`.
+  The script signs and verifies the universal APK. This environment could not run an
+  emulator or device and did not have an actual APK artifact to inspect.
 
 ## Decisions taken (and why)
 

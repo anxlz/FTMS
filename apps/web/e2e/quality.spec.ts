@@ -55,6 +55,8 @@ const VIEWPORTS = [
 /** Message keys that leaked into the page instead of their translation. */
 const RAW_KEY =
   /\b(?:common|nav|auth|audit|reports|tickets|groupSwaps|attendance|visits|errors|errorPage|dashboard|students|schedule|settings|notifications|calendar|profile|groups|reviews|imports|biometrics|checkIn|qr|roles|statuses|guest|scan|location|start)\.[a-zA-Z_]+(?:\.[a-zA-Z_]+)*\b/;
+const CREDENTIAL_LEAK =
+  /\b(?:challenge|signature|public[_ -]?key|credential[_ -]?id|raw[_ -]?key)\b\s*(?:=|:|is)\s*[A-Za-z0-9+/=_-]{16,}/i;
 
 async function api<T>(
   path: string,
@@ -93,6 +95,7 @@ async function checkPage(page: Page, path: string, locale: 'ar' | 'en') {
   expect(headers['x-frame-options'], path).toBe('DENY');
   const text = await page.locator('body').innerText();
   expect(text.match(RAW_KEY)?.[0] ?? null, `${path}: raw message key`).toBeNull();
+  expect(text.match(CREDENTIAL_LEAK)?.[0] ?? null, `${path}: credential material leak`).toBeNull();
   expect(text.match(/[٠-٩]/)?.[0] ?? null, `${path}: Arabic-Indic digit`).toBeNull();
 }
 
