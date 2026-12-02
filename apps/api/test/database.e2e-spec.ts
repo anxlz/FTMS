@@ -45,10 +45,12 @@ describe('Database structure (real Postgres)', () => {
   });
 
   it('keeps the permissions table identical to the @ftms/core catalog', async () => {
-    const rows = await prisma.permission.findMany({ orderBy: { key: 'asc' } });
+    const compareKeys = (a: { key: string }, b: { key: string }) =>
+      a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+    const rows = (await prisma.permission.findMany()).sort(compareKeys);
     const expected = Object.entries(PERMISSIONS)
       .map(([key, p]) => ({ key, grantable: p.grantable, description: p.description }))
-      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+      .sort(compareKeys);
     expect(rows).toEqual(expected);
   });
 
