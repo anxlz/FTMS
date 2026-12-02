@@ -196,11 +196,9 @@ test.describe
   });
 
   test('a scanned link offers Log In or Continue as Guest; a signed-in check-in needs no biometrics', async () => {
-    // Biometric login was never turned on for this account.
+    // Passkey login was never turned on for this account.
     await student.goto('/profile');
-    await expect(
-      student.getByText('Biometric login is not turned on for any device.'),
-    ).toBeVisible();
+    await expect(student.getByText('No passkey is added to this account.')).toBeVisible();
     await signOut(student);
 
     await student.goto(link);
