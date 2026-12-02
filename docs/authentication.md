@@ -153,8 +153,8 @@ performs the check and only a public key is stored.
   challenge (5 minutes) from a registered, non-revoked credential of an active account;
   the counter is checked. Failures are rate-limited per IP.
 - **Relying party:** the exact origin from `WEBAUTHN_ORIGIN` and host from
-`WEBAUTHN_RP_ID` (defaults from `WEB_APP_URL`). Browsers require HTTPS outside
-`localhost`. Changing either invalidates enrolled passkeys.
+  `WEBAUTHN_RP_ID` (defaults from `WEB_APP_URL`). Browsers require HTTPS outside
+  `localhost`. Changing either invalidates enrolled passkeys.
 
 ### In the Android app: a Keystore key (Phase 8)
 

@@ -43,16 +43,15 @@ function findFile(directory, predicate) {
 }
 
 if (!webUrl) throw new Error('FTMS_WEB_URL is required');
-if (!/^https:\/\/[^/]/.test(webUrl)) throw new Error('FTMS_WEB_URL must be an HTTPS production URL');
+if (!/^https:\/\/[^/]/.test(webUrl))
+  throw new Error('FTMS_WEB_URL must be an HTTPS production URL');
 
 const keystoreBase64 = requireEnv('ANDROID_KEYSTORE_BASE64');
 const keyAlias = requireEnv('ANDROID_KEY_ALIAS');
 const keyPassword = requireEnv('ANDROID_KEY_PASSWORD');
 const storePassword = process.env.ANDROID_STORE_PASSWORD?.trim() || keyPassword;
 const versionCode = requireEnv('ANDROID_VERSION_CODE');
-const tauri = JSON.parse(
-  readFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), 'utf8'),
-);
+const tauri = JSON.parse(readFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), 'utf8'));
 const versionName = tauri.version;
 if (!/^\d+$/.test(versionCode) || Number(versionCode) < 1) {
   throw new Error('ANDROID_VERSION_CODE must be a positive integer');
@@ -73,14 +72,7 @@ try {
 
   run('pnpm', ['android:init'], { env: process.env });
 
-  const gradleFile = path.join(
-    root,
-    'src-tauri',
-    'gen',
-    'android',
-    'app',
-    'build.gradle.kts',
-  );
+  const gradleFile = path.join(root, 'src-tauri', 'gen', 'android', 'app', 'build.gradle.kts');
   if (!existsSync(gradleFile)) throw new Error(`Generated Gradle file not found: ${gradleFile}`);
 
   let gradle = readFileSync(gradleFile, 'utf8');
@@ -92,26 +84,26 @@ try {
     /(\n\s*getByName\("release"\)\s*\{)/,
     '$1\n            signingConfig = signingConfigs.getByName("release")',
   );
-  gradle = gradle.replace(/versionCode\s*=\s*\d+/g, 'versionCode = (System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 1)');
-  gradle = gradle.replace(/versionName\s*=\s*"[^"]*"/g, 'versionName = (System.getenv("ANDROID_VERSION_NAME") ?: "0.8.0")');
+  gradle = gradle.replace(
+    /versionCode\s*=\s*\d+/g,
+    'versionCode = (System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 1)',
+  );
+  gradle = gradle.replace(
+    /versionName\s*=\s*"[^"]*"/g,
+    'versionName = (System.getenv("ANDROID_VERSION_NAME") ?: "0.8.0")',
+  );
   writeFileSync(gradleFile, gradle);
 
   run('pnpm', ['android:build'], { env: process.env });
 
-  const output = path.join(
-    root,
-    'src-tauri',
-    'gen',
-    'android',
-    'app',
-    'build',
-    'outputs',
-    'apk',
-  );
+  const output = path.join(root, 'src-tauri', 'gen', 'android', 'app', 'build', 'outputs', 'apk');
   const unsigned = findFile(
     output,
-    (file) => file.endsWith('.apk') && file.includes('universal') &&
-      file.includes('release') && !file.includes('signed'),
+    (file) =>
+      file.endsWith('.apk') &&
+      file.includes('universal') &&
+      file.includes('release') &&
+      !file.includes('signed'),
   );
   if (!unsigned) throw new Error('Universal release APK not found');
 
@@ -135,11 +127,16 @@ try {
   const signed = path.join(path.dirname(unsigned), 'app-universal-release-signed.apk');
   run(apksigner, [
     'sign',
-    '--ks', keystore,
-    '--ks-key-alias', keyAlias,
-    '--ks-pass', `pass:${storePassword}`,
-    '--key-pass', `pass:${keyPassword}`,
-    '--out', signed,
+    '--ks',
+    keystore,
+    '--ks-key-alias',
+    keyAlias,
+    '--ks-pass',
+    `pass:${storePassword}`,
+    '--key-pass',
+    `pass:${keyPassword}`,
+    '--out',
+    signed,
     aligned,
   ]);
   run(apksigner, ['verify', '--verbose', '--print-certs', signed]);
@@ -154,8 +151,10 @@ try {
   if (!badging.includes(`versionCode='${versionCode}'`)) {
     throw new Error(`Unexpected versionCode in ${signed}`);
   }
-  if (!badging.includes(`versionName='${tauriVersion}'`) &&
-      !badging.includes(`versionName='${tauri.version}'`)) {
+  if (
+    !badging.includes(`versionName='${tauriVersion}'`) &&
+    !badging.includes(`versionName='${tauri.version}'`)
+  ) {
     throw new Error(`Unexpected versionName in ${signed}`);
   }
   if (!badging.includes("sdkVersion:'24'")) {

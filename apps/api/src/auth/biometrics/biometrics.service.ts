@@ -26,6 +26,7 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
+import { COSEALG } from '@simplewebauthn/server/helpers';
 import { AuditService } from '../../audit/audit.service';
 import { ApiException, Errors } from '../../common/api-exception';
 import { BackgroundTasks } from '../../common/background-tasks.service';
@@ -47,6 +48,7 @@ import { uuidBytes, uuidFromHandle, WebAuthnChallenges, WebAuthnSettings } from 
 
 /** Upper bound of enrolled devices per account. */
 const MAX_CREDENTIALS = 10;
+const WEBAUTHN_SUPPORTED_ALGORITHM_IDS = [COSEALG.ES256, COSEALG.RS256];
 
 export const BiometricErrors = {
   /** One answer for every failure: nothing reveals which credentials or accounts exist. */
@@ -121,10 +123,7 @@ export class BiometricsService {
       userName: principal.email,
       userDisplayName: principal.displayName,
       attestationType: 'none',
-      pubKeyCredParams: [
-        { type: 'public-key', alg: -7 },
-        { type: 'public-key', alg: -257 },
-      ],
+      supportedAlgorithmIDs: WEBAUTHN_SUPPORTED_ALGORITHM_IDS,
       timeout: 120_000,
       excludeCredentials: active
         .filter((c) => c.kind === 'PASSKEY')
@@ -158,6 +157,7 @@ export class BiometricsService {
         expectedChallenge: expected,
         expectedOrigin: this.settings.origin,
         expectedRPID: this.settings.rpId,
+        supportedAlgorithmIDs: WEBAUTHN_SUPPORTED_ALGORITHM_IDS,
         requireUserVerification: true,
       });
     } catch {

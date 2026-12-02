@@ -81,18 +81,10 @@ export const EnvObjectSchema = z.object({
   // Exact HTTPS origin of the web app. Prefer this explicit setting in production
   // so passkey verification never derives a different origin.
   WEBAUTHN_ORIGIN: optional(
-    z
-      .url({ protocol: /^https?$/ })
-      .refine((value) => {
-        const url = new URL(value);
-        return (
-          !url.username &&
-          !url.password &&
-          url.pathname === '/' &&
-          !url.search &&
-          !url.hash
-        );
-      }, 'must be an origin without a path, query or fragment'),
+    z.url({ protocol: /^https?$/ }).refine((value) => {
+      const url = new URL(value);
+      return !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash;
+    }, 'must be an origin without a path, query or fragment'),
   ),
   // WebAuthn relying-party id. Default: the host of WEB_APP_URL. Set it to a parent
   // domain only if passkeys must work on several subdomains.

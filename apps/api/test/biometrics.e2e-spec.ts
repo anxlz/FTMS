@@ -4,6 +4,7 @@ import {
   MeResponseSchema,
   WebAuthnOptionsResponseSchema,
 } from '@ftms/core';
+import { COSEALG } from '@simplewebauthn/server/helpers';
 import request from 'supertest';
 import { z } from 'zod';
 import { WebAuthnSettings } from '../src/auth/biometrics/webauthn';
@@ -104,6 +105,10 @@ describe('Biometric sign-in with platform passkeys (§4.5, §20.1)', () => {
     // Discoverable, user-verifying platform credential bound to this site.
     expect(options).toMatchObject({
       rp: { id: new URL(origin).hostname },
+      pubKeyCredParams: [
+        { type: 'public-key', alg: COSEALG.ES256 },
+        { type: 'public-key', alg: COSEALG.RS256 },
+      ],
       authenticatorSelection: {
         authenticatorAttachment: 'platform',
         residentKey: 'required',

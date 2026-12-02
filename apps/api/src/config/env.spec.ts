@@ -101,9 +101,7 @@ describe('parseEnv', () => {
         ...fullProduction,
         WEBAUTHN_RP_ID: 'other.example.edu',
       }),
-    ).toEqual([
-      'WEBAUTHN_RP_ID must match WEBAUTHN_ORIGIN or be its parent domain',
-    ]);
+    ).toEqual(['WEBAUTHN_RP_ID must match WEBAUTHN_ORIGIN or be its parent domain']);
   });
 
   it.each(PRODUCTION_REQUIRED)('requires %s in production', (key) => {
