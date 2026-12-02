@@ -11,6 +11,11 @@ import { MemoryRateLimiter, RateLimiter, UpstashRateLimiter } from './rate-limit
       inject: [RedisService],
       useFactory: (redis: RedisService): RateLimiter => {
         if (redis.isConfigured) return new UpstashRateLimiter(redis.redis);
+        if (process.env.NODE_ENV === 'production') {
+          throw new Error(
+            'UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are required in production',
+          );
+        }
         new Logger('RateLimiter').warn(
           'Upstash Redis is not configured: using an in-memory rate limiter (development only).',
         );

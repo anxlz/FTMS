@@ -12,7 +12,8 @@
     "native:test": "node scripts/configure.mjs --placeholder && cargo test --workspace --locked --manifest-path src-tauri/Cargo.toml",
     "android:init": "tauri android init --ci && node scripts/android-icons.mjs",
     "android:dev": "node scripts/configure.mjs && tauri android dev",
-    "android:build": "node scripts/configure.mjs && tauri android build --apk --aab"
+    "android:build": "node scripts/configure.mjs && tauri android build --apk",
+    "android:release": "node scripts/build-release-apk.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.12.2"

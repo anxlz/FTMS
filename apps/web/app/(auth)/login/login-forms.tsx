@@ -48,7 +48,7 @@ function PasswordForm({ next }: { next?: string }) {
       <Field
         label={t('identifier')}
         name="identifier"
-        autoComplete="username"
+        autoComplete="username webauthn"
         required
         defaultValue={state.values?.identifier}
         errors={state.fieldErrors?.identifier}

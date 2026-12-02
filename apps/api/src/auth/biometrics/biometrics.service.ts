@@ -121,6 +121,10 @@ export class BiometricsService {
       userName: principal.email,
       userDisplayName: principal.displayName,
       attestationType: 'none',
+      pubKeyCredParams: [
+        { type: 'public-key', alg: -7 },
+        { type: 'public-key', alg: -257 },
+      ],
       timeout: 120_000,
       excludeCredentials: active
         .filter((c) => c.kind === 'PASSKEY')
@@ -369,6 +373,12 @@ export class BiometricsService {
         requireUserVerification: true,
       });
       if (!result.verified) return false;
+      if (
+        Number(credential.signCount) !== 0 &&
+        result.authenticationInfo.newCounter < Number(credential.signCount)
+      ) {
+        return false;
+      }
       await db.webAuthnCredential.update({
         where: { id: credential.id },
         data: {

@@ -7,7 +7,7 @@ import { PrismaClient } from '../generated/prisma/client';
  * Small per-instance pool: on Vercel every warm function instance holds its own
  * pool, and Supabase's transaction pooler multiplexes them onto Postgres.
  */
-const POOL_MAX_CONNECTIONS = 5;
+const POOL_MAX_CONNECTIONS = 1;
 
 /**
  * The application's single Prisma client. Connections are opened lazily on the
@@ -17,9 +17,22 @@ const POOL_MAX_CONNECTIONS = 5;
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(config: AppConfigService) {
+    const runtimeUrl = config.get('DATABASE_URL');
+    let pooledUrl = runtimeUrl;
+    if (process.env.NODE_ENV === 'production') {
+      const parsed = new URL(runtimeUrl);
+      if (parsed.port !== '6543') {
+        throw new Error(
+          'DATABASE_URL must use the Supabase transaction pooler on port 6543 in production',
+        );
+      }
+      parsed.searchParams.set('pgbouncer', 'true');
+      parsed.searchParams.set('connection_limit', '1');
+      pooledUrl = parsed.toString();
+    }
     super({
       adapter: new PrismaPg({
-        connectionString: config.get('DATABASE_URL'),
+        connectionString: pooledUrl,
         max: POOL_MAX_CONNECTIONS,
         connectionTimeoutMillis: 5_000,
       }),

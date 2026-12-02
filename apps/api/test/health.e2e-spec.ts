@@ -74,7 +74,8 @@ describe('Vercel function handler', () => {
 
   it('boots Nest once per warm instance and reuses it across invocations', async () => {
     await request(vercelHandler).get('/health').expect(200);
-    await request(vercelHandler).get('/health/ready').expect(200);
+    const ready = await request(vercelHandler).get('/health/ready').expect(200);
+    expect(ready.body.checks.database.status).toBe('up');
     expect(createApp).toHaveBeenCalledTimes(1);
   });
 });

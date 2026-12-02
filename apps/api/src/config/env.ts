@@ -75,8 +75,25 @@ export const EnvObjectSchema = z.object({
   BFF_SHARED_SECRET: optional(signingSecret),
 
   // Public URL of the web app, used for links in emails and QR codes. It is also
-  // the WebAuthn origin: biometric ceremonies run on the web app's pages (§4.5).
+  // the WebAuthn origin when WEBAUTHN_ORIGIN is unset; passkey ceremonies run on
+  // the web app's pages (§4.5).
   WEB_APP_URL: optional(z.url({ protocol: /^https?$/ })),
+  // Exact HTTPS origin of the web app. Prefer this explicit setting in production
+  // so passkey verification never derives a different origin.
+  WEBAUTHN_ORIGIN: optional(
+    z
+      .url({ protocol: /^https?$/ })
+      .refine((value) => {
+        const url = new URL(value);
+        return (
+          !url.username &&
+          !url.password &&
+          url.pathname === '/' &&
+          !url.search &&
+          !url.hash
+        );
+      }, 'must be an origin without a path, query or fragment'),
+  ),
   // WebAuthn relying-party id. Default: the host of WEB_APP_URL. Set it to a parent
   // domain only if passkeys must work on several subdomains.
   WEBAUTHN_RP_ID: optional(
@@ -117,6 +134,8 @@ export const PRODUCTION_REQUIRED = [
   'QR_HMAC_SECRET',
   'BFF_SHARED_SECRET',
   'WEB_APP_URL',
+  'WEBAUTHN_ORIGIN',
+  'WEBAUTHN_RP_ID',
   'CRON_SECRET',
 ] as const satisfies readonly (keyof z.infer<typeof EnvObjectSchema>)[];
 
@@ -144,6 +163,20 @@ export const EnvSchema = EnvObjectSchema.superRefine((env, ctx) => {
       path: ['JWT_REFRESH_SECRET'],
       message: 'must differ from JWT_ACCESS_SECRET',
     });
+  }
+
+  if (env.NODE_ENV === 'production' && env.WEBAUTHN_ORIGIN && env.WEBAUTHN_RP_ID) {
+    const origin = new URL(env.WEBAUTHN_ORIGIN);
+    if (
+      origin.hostname !== env.WEBAUTHN_RP_ID &&
+      !origin.hostname.endsWith(`.${env.WEBAUTHN_RP_ID}`)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['WEBAUTHN_RP_ID'],
+        message: 'must match WEBAUTHN_ORIGIN or be its parent domain',
+      });
+    }
   }
 
   if (env.NODE_ENV !== 'production') return;

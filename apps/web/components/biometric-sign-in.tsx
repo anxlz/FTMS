@@ -2,7 +2,7 @@
 
 import { startAuthentication } from '@simplewebauthn/browser';
 import { useTranslations } from 'next-intl';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { biometricLoginAction, biometricLoginOptionsAction } from '@/lib/auth/actions';
 import { useWebAuthnSupport } from '@/lib/use-webauthn';
 import { ceremonyErrorCode } from '@/lib/device';
@@ -22,6 +22,33 @@ export function BiometricSignIn({ next }: { next?: string }) {
   const app = useInApp();
   const [state, setState] = useState<FormState>({ status: 'idle' });
   const [pending, startTransition] = useTransition();
+  const conditionalStarted = useRef(false);
+
+  useEffect(() => {
+    if (!supported || app !== false || conditionalStarted.current) return;
+    conditionalStarted.current = true;
+
+    void (async () => {
+      const start = await biometricLoginOptionsAction();
+      if (!start.ok) return;
+      try {
+        const response = await startAuthentication({
+          optionsJSON: start.options as unknown as Parameters<
+            typeof startAuthentication
+          >[0]['optionsJSON'],
+          useBrowserAutofill: true,
+        });
+        await biometricLoginAction({
+          challengeId: start.challengeId,
+          response,
+          next,
+        });
+      } catch {
+        // A cancelled or unsupported conditional ceremony must leave the
+        // password and email-code forms usable.
+      }
+    })();
+  }, [app, next, supported]);
 
   if (!supported || app !== false) return null;
 

@@ -135,6 +135,21 @@ violation reported by Chromium, so the policy is known not to break the app.
 - **Transport:** HTTPS is required for the configured origin (HTTP only for local
   development hosts, which release builds refuse as cleartext).
 
+## Passkey and Android release audit
+
+- Browser passkey registration requires a discoverable credential, user verification,
+  no attestation, ES256/RS256 support, and excludes credentials already owned by the
+  account. Authentication returns no `allowCredentials` hints and is usernameless.
+- Registration and authentication challenges are random 32-byte values stored
+  server-side for five minutes, purpose-bound and single-use. Verification requires
+  the exact expected origin and RP ID, user verification, and a non-rollback counter.
+- Passkeys use `kind = PASSKEY`; Android Keystore credentials use `kind = ANDROID_KEY`.
+  Profile → Security can list and revoke both. Revocation ends sessions opened by the
+  credential and never affects attendance.
+- Conditional passkey UI is attempted with the username field's `webauthn` autocomplete
+  token. Password and emailed-code sign-in remain available, and cancellation does not
+  create a fallback that skips verification.
+
 ## Findings fixed in Phase 7
 
 | #   | Finding                                                                                                                                                                                                                                  | Severity | Fix                                                                                                                                                                                          |

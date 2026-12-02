@@ -2,11 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "cd ../.. && pnpm turbo run build --filter=@ftms/api",
+  "buildCommand": "cd ../.. && pnpm --filter @ftms/api build",
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{dist/**,assets/**,../../node_modules/.pnpm/pdfkit@*/node_modules/pdfkit/js/standard-fonts/**}",
+      "includeFiles": "{dist/**,assets/**,src/generated/**,../../node_modules/.prisma/**,../../node_modules/@prisma/**,../../node_modules/.pnpm/pdfkit@*/node_modules/pdfkit/js/standard-fonts/**}",
       "maxDuration": 30
     }
   },
