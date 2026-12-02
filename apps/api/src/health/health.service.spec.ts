@@ -35,6 +35,8 @@ function build(deps: Deps = {}) {
         BFF_SHARED_SECRET: 'd'.repeat(32),
         CRON_SECRET: 'e'.repeat(32),
         WEB_APP_URL: 'https://ftms.example.edu.eg',
+        WEBAUTHN_ORIGIN: 'https://ftms.example.edu.eg',
+        WEBAUTHN_RP_ID: 'ftms.example.edu.eg',
       })
     : testConfig();
   return new HealthService(
